@@ -16,6 +16,7 @@
 
 # production
 /build
+/dist
 /maintenance/build
 
 # misc
