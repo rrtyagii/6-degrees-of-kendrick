@@ -38,6 +38,14 @@ test("exact capitalisation wins and other spellings match today's choice", () =>
     assert.equal(search.find("sykes").artist, "Sykes");
 });
 
+// localeCompare sorts "Sykes" first, so only the alias table can pick "SYKES" here.
+test("colliding spellings follow graph order rather than sorted order", () => {
+    const graph = new Graph();
+    graph.addEdge("Kendrick Lamar", "SYKES", track);
+    graph.addEdge("Kendrick Lamar", "Sykes", track);
+    assert.equal(load(graph).find("sykes").artist, "SYKES");
+});
+
 test("odd input is not found", () => {
     const graph = new Graph();
     graph.addEdge("Kendrick Lamar", "Drake", track);
