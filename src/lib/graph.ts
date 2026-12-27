@@ -48,9 +48,7 @@ export class Graph {
     readonly nodes = new Map<string, ArtistNode>();
     private index?: {
         names: Map<string, string>;
-        sortedNames: Array<{ name: string; normalized: string }>;
         parents: Map<string, { previous: string; track: TrackInfo }>;
-        reachable: string[];
     };
 
     addNode(name: string): ArtistNode {
@@ -90,9 +88,6 @@ export class Graph {
         for (const name of this.nodes.keys()) {
             if (!names.has(normalizeName(name))) names.set(normalizeName(name), name);
         }
-        const sortedNames = Array.from(this.nodes.keys())
-            .sort((a, b) => a.localeCompare(b))
-            .map(name => ({ name, normalized: normalizeName(name) }));
         const start = "Kendrick Lamar";
         const visited = new Set([start]);
         const parents = new Map<string, { previous: string; track: TrackInfo }>();
@@ -109,7 +104,7 @@ export class Graph {
             }
         }
 
-        this.index = { names, sortedNames, parents, reachable: queue.slice(1) };
+        this.index = { names, parents };
         return this.index;
     }
 
@@ -131,22 +126,6 @@ export class Graph {
         }
         result.reverse();
         return { degree: result.length, path: result };
-    }
-
-    randomArtistName(): string | undefined {
-        const reachable = this.getIndex().reachable;
-        return reachable[Math.floor(Math.random() * reachable.length)];
-    }
-
-    autocomplete(query: string): string[] {
-        const normalized = normalizeName(query);
-        if (!normalized) return [];
-        const matches: string[] = [];
-        for (const entry of this.getIndex().sortedNames) {
-            if (entry.normalized.includes(normalized)) matches.push(entry.name);
-            if (matches.length === 10) break;
-        }
-        return matches;
     }
 }
 
@@ -220,16 +199,4 @@ export function deserialize(): Promise<Graph> {
         throw error;
     });
     return graphPromise;
-}
-
-export async function searchDegreeOfSeparation(artistName: string) {
-    return (await deserialize()).breadthFirstTraversal(artistName);
-}
-
-export async function getRandomArtistName(): Promise<string | undefined> {
-    return (await deserialize()).randomArtistName();
-}
-
-export async function autocompleteArtistNames(query: string): Promise<string[]> {
-    return (await deserialize()).autocomplete(query);
 }
