@@ -1,50 +1,17 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
-
-class Element {
-    children: Element[] = [];
-    textContent = "";
-    className = "";
-    hidden = false;
-    src = "";
-    loading = "";
-    width = "";
-    height = "";
-    title = "";
-    allow = "";
-    sandbox = "";
-    referrerPolicy = "";
-    classList = { remove() {} };
-
-    constructor(public tagName = "div") {}
-    append(...children: Element[]) { this.children.push(...children); }
-    replaceChildren(...children: Element[]) { this.children = children; }
-    addEventListener() {}
-    querySelector() { return new Element("button"); }
-}
+import { loadPage } from "./helpers/page";
 
 function renderer() {
-    const nodes = new Map<string, Element>();
-    const document = {
-        getElementById(id: string) {
-            if (!nodes.has(id)) nodes.set(id, new Element());
-            return nodes.get(id)!;
-        },
-        createElement(tag: string) { return new Element(tag); },
-        addEventListener() {},
-    };
-    const context = vm.createContext({ document });
-    vm.runInContext(readFileSync(path.resolve("src/formScript.js"), "utf8"), context);
+    const { context, element } = loadPage();
     const render = (data: unknown, name = "Drake") => {
         context.data = data;
         context.name = name;
         vm.runInContext("displayDegreeOfSeparation(data, name)", context);
-        return document.getElementById("tracks");
+        return element("tracks");
     };
-    return { render, document };
+    return { render, element };
 }
 
 const track = { name: "Example track", spotifyId: "1234567890123456789012" };
@@ -80,7 +47,7 @@ test("invalid Spotify IDs do not create frames and metadata remains literal text
 });
 
 test("subsequent results replace old players and zero-degree results clear them", () => {
-    const { render, document } = renderer();
+    const { render, element } = renderer();
     const data = { degree: 1, path: [{ artist: "Drake", track }] };
     const tracks = render(data);
     const previous = tracks.children[0];
@@ -89,5 +56,5 @@ test("subsequent results replace old players and zero-degree results clear them"
     assert.notEqual(tracks.children[0], previous);
     render({ degree: 0, path: [] }, "Kendrick Lamar");
     assert.equal(tracks.children.length, 0);
-    assert.equal(document.getElementById("connection-heading").hidden, true);
+    assert.equal(element("connection-heading").hidden, true);
 });

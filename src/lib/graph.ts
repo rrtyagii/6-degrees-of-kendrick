@@ -113,6 +113,11 @@ export class Graph {
         return this.index;
     }
 
+    /** Each connected artist's next step toward Kendrick. Kendrick has no entry. */
+    parentLinks(): ReadonlyMap<string, { previous: string; track: TrackInfo }> {
+        return this.getIndex().parents;
+    }
+
     breadthFirstTraversal(endName: string): { degree: number; path: PathEntry[] } | undefined {
         const index = this.getIndex();
         const end = this.nodes.has(endName.trim()) ? endName.trim() : index.names.get(normalizeName(endName));

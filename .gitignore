@@ -16,6 +16,7 @@
 
 # production
 /build
+/dist
 /maintenance/build
 
 # misc
@@ -38,6 +39,9 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# wrangler
+/.wrangler
 
 # data json file
 src/lib/*.json

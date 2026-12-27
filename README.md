@@ -14,47 +14,52 @@ Recorded locally using the saved dataset. Players load automatically; playback i
 
 ## Run Locally
 
-Requires **Node.js 22 or newer** and npm.
+Requires **Node.js 22.19 or newer** and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). No API keys, Spotify account, or database
-are needed. TypeScript and CSS rebuild automatically; restart after changing datasets.
+Open [localhost:8787](http://localhost:8787). No API keys, Spotify account, Cloudflare
+account, or database are needed. This builds the site once and previews it with
+Wrangler; stop it and run it again after changing code or datasets.
+The local preview is best viewed in Chrome or Firefox: the production headers upgrade
+requests to HTTPS, which may break localhost in Safari (untested).
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the development server with file watching |
-| `npm test` | Run type checks, build, and app/security regression tests |
-| `npm run build` | Compile TypeScript and generate CSS |
-| `npm start` | Run the compiled server after building |
+| `npm run dev` | Build the site and preview it locally |
+| `npm test` | Run type checks, build, and regression tests |
+| `npm run build` | Compile TypeScript, generate CSS, and write the site to `dist/` |
 
-For production, run `npm run build`, then `NODE_ENV=production npm start`.
-The default port is 3000; set `PORT` to change it. See
+Cloudflare serves `dist/` as static files, with no server code. See
 [deployment and dependency updates](docs/operations.md) before deploying.
 
 ## How It Works
 
-The Express server loads saved artist and track data from `src/mocks/current_*.json`.
-A breadth-first search from Kendrick builds an index of shortest collaboration paths,
-so searches reuse the index rather than traverse the graph again. The browser uses
-plain JavaScript and Tailwind CSS.
+The build loads saved artist and track data from `src/mocks/current_*.json`. A
+breadth-first search from Kendrick finds every connected artist's shortest
+collaboration path, and the build writes those paths to `paths.json`. The browser
+downloads that file once, then does search, autocomplete and random itself, using
+plain JavaScript and Tailwind CSS. Each result has its own address to share, such as
+`/?artist=Drake`.
 
-Results reflect this dataset, not every collaboration on Spotify. Search uses local
-data; results automatically show Spotify players without starting playback. Players
-near the viewport load first using browser-native lazy loading, with reserved space
-to avoid layout jumps. Embeds contact Spotify, so viewing results sends requests to
-Spotify even if you do not press play. They require internet access and may be
-blocked by privacy extensions.
+Results reflect this dataset, not every collaboration on Spotify. Results
+automatically show Spotify players without starting playback. Players near the
+viewport load first using browser-native lazy loading, with reserved space to avoid
+layout jumps. Embeds contact Spotify, so viewing results sends requests to Spotify
+even if you do not press play. They require internet access and may be blocked by
+privacy extensions.
 
 ## Project Layout
 
-- `src/`: browser UI, server routes, graph logic, and saved datasets.
-- `test/`: graph correctness and HTTP security regression tests.
+- `src/`: browser UI, site build, graph logic, and saved datasets.
+- `public/`: favicon and the response headers Cloudflare sends.
+- `test/`: graph, search, artist link, build output and config regression tests.
+- `wrangler.jsonc`: Cloudflare hosting configuration.
 - `maintenance/`: optional Spotify/Supabase data tools with separate dependencies.
 - `docs/`: demo files and operational notes.
 

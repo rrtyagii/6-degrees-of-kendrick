@@ -7,15 +7,12 @@ const randomButton = document.getElementById('random-button');
 const resultList = document.getElementById('autocomplete-results');
 const errorMessage = document.getElementById('search-error');
 const result = document.getElementById('artist-result');
-let autocompleteController;
 let autocompleteTimer;
-let autocompleteVersion = 0;
-let searchController;
+// Stays undefined until the artist data has loaded.
+let search;
 
 function hideSuggestions() {
     clearTimeout(autocompleteTimer);
-    autocompleteController?.abort();
-    autocompleteVersion += 1;
     resultList.replaceChildren();
     resultList.classList.add('hidden');
 }
@@ -25,85 +22,101 @@ function setError(message = '') {
     errorMessage.classList.toggle('hidden', !message);
 }
 
-async function requestJson(url, options) {
-    const response = await fetch(url, options);
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || 'Unable to complete this request');
-    return body;
-}
-
-async function searchArtist(url, artist) {
-    searchController?.abort();
-    const controller = new AbortController();
-    searchController = controller;
+function clearResult() {
     hideSuggestions();
     setError();
     result.classList.add('hidden');
     document.getElementById('tracks').replaceChildren();
-    searchButton.disabled = true;
-    randomButton.disabled = true;
-    searchForm.setAttribute('aria-busy', 'true');
-    try {
-        const data = await requestJson(url, {
-            method: 'POST',
-            ...(artist ? {
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ artist }),
-            } : {}),
-            signal: controller.signal,
-        });
-        if (searchController !== controller) return;
-        const name = data.path.at(-1)?.artist || 'Kendrick Lamar';
-        artistInput.value = name;
-        displayDegreeOfSeparation(data, name);
-    } catch (error) {
-        if (searchController === controller && error.name !== 'AbortError') setError(error.message);
-    } finally {
-        if (searchController === controller) {
-            searchButton.disabled = false;
-            randomButton.disabled = false;
-            searchForm.setAttribute('aria-busy', 'false');
-        }
+}
+
+// Returns the stored name of the artist shown, or null if there is no result.
+function showArtist(name) {
+    clearResult();
+    const data = search.find(name);
+    if (!data) {
+        setError('Artist not found or is not connected to Kendrick Lamar');
+        return null;
     }
+    artistInput.value = data.artist;
+    displayDegreeOfSeparation(data, data.artist);
+    return data.artist;
+}
+
+function addressedArtist() {
+    return new URLSearchParams(location.search).get('artist');
+}
+
+function artistAddress(artist) {
+    return `?${new URLSearchParams({ artist })}`;
+}
+
+function searchArtist(name) {
+    const artist = showArtist(name);
+    const address = artist === null ? '/' : artistAddress(artist);
+    if (address !== (location.search || '/')) history.pushState(null, '', address);
+}
+
+function showAddress() {
+    const name = addressedArtist();
+    if (!name) {
+        clearResult();
+        artistInput.value = '';
+        return;
+    }
+    artistInput.value = name;
+    const artist = showArtist(name);
+    if (artist !== null) history.replaceState(null, '', artistAddress(artist));
+}
+
+async function loadArtists() {
+    try {
+        const response = await fetch('paths.json');
+        if (!response.ok) throw new Error('paths.json was not served');
+        search = createSearch(await response.json());
+    } catch {
+        setError('Unable to load artist data. Please reload the page.');
+        return;
+    }
+    searchButton.disabled = false;
+    randomButton.disabled = false;
+    // At the home address, keep whatever has been typed while waiting.
+    if (addressedArtist()) showAddress();
 }
 
 searchForm.addEventListener('submit', event => {
     event.preventDefault();
     const artist = artistInput.value.trim();
-    if (artist) searchArtist('/api/search', artist);
+    if (search && artist) searchArtist(artist);
 });
 
-randomButton.addEventListener('click', () => searchArtist('/api/random'));
+randomButton.addEventListener('click', () => {
+    if (search) searchArtist(search.random());
+});
+
+window.addEventListener('popstate', () => {
+    if (search) showAddress();
+});
 
 artistInput.addEventListener('input', () => {
     hideSuggestions();
     const inputValue = artistInput.value.trim();
     if (inputValue.length < 2 || inputValue.length > 100) return;
-    const version = autocompleteVersion;
 
-    autocompleteTimer = setTimeout(async () => {
-        autocompleteController = new AbortController();
-        try {
-            const names = await requestJson(`/api/autocomplete?term=${encodeURIComponent(inputValue)}`, {
-                signal: autocompleteController.signal,
+    autocompleteTimer = setTimeout(() => {
+        const names = search?.autocomplete(inputValue) ?? [];
+        resultList.replaceChildren(...names.map(name => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.textContent = name;
+            item.className = 'block w-full p-2 text-left hover:bg-neutral-900';
+            item.addEventListener('click', () => {
+                artistInput.value = name;
+                hideSuggestions();
+                artistInput.focus();
             });
-            if (version !== autocompleteVersion) return;
-            resultList.replaceChildren(...names.map(name => {
-                const item = document.createElement('button');
-                item.type = 'button';
-                item.textContent = name;
-                item.className = 'block w-full p-2 text-left hover:bg-neutral-900';
-                item.addEventListener('click', () => {
-                    artistInput.value = name;
-                    hideSuggestions();
-                    artistInput.focus();
-                });
-                return item;
-            }));
-            resultList.classList.toggle('hidden', names.length === 0);
-        } catch (error) {
-            if (version === autocompleteVersion && error.name !== 'AbortError') hideSuggestions();
-        }
+            return item;
+        }));
+        resultList.classList.toggle('hidden', names.length === 0);
     }, 200);
 });
 
@@ -154,3 +167,7 @@ function displayDegreeOfSeparation(data, artistName) {
     }));
     result.classList.remove('hidden');
 }
+
+searchButton.disabled = true;
+randomButton.disabled = true;
+loadArtists();
