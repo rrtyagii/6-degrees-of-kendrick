@@ -24,6 +24,8 @@ npm run dev
 Open [localhost:8787](http://localhost:8787). No API keys, Spotify account, Cloudflare
 account, or database are needed. This builds the site once and previews it with
 Wrangler; stop it and run it again after changing code or datasets.
+The local preview is best viewed in Chrome or Firefox: the production headers upgrade
+requests to HTTPS, which may break localhost in Safari (untested).
 
 ## Commands
 

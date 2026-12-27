@@ -12,6 +12,8 @@ npm run dev
 
 `npm run dev` builds the site and previews it with Wrangler at
 [localhost:8787](http://localhost:8787), including the headers from `public/_headers`.
+The local preview is best viewed in Chrome or Firefox: the production headers upgrade
+requests to HTTPS, which may break localhost in Safari (untested).
 
 `npm run build` replaces `dist/` with the only files that get published: `index.html`,
 `formScript.js`, `search.js`, `styles/output.css`, `favicon.ico`, `_headers`, and
@@ -33,13 +35,19 @@ deploys each push to it.
 One-time setup in the Cloudflare dashboard:
 
 1. Under **Workers & Pages**, create an application from the GitHub repository. Name
-   it `six-degrees-of-kendrick`, with build command `npm run build` and deploy command
-   `npx wrangler deploy`.
-2. To redirect `www`, add a proxied `AAAA` record `www` pointing to `100::`, then a
+   it `six-degrees-of-kendrick`, with build command `npm test` and deploy command
+   `npx wrangler deploy`. `npm test` type-checks, builds `dist/` and runs the tests,
+   so a failing commit cannot deploy.
+2. Clear **Settings > Build > Branch control > Enable Preview Builds** unless you
+   want previews.
+3. To redirect `www`, add a proxied `AAAA` record `www` pointing to `100::`, then a
    Redirect Rule from `http*://www.*` to `https://${2}` with status 301 that preserves
    the query string.
-3. If `http://sixdegreesofkendrick.com/` does not redirect to HTTPS, turn on
+4. If `http://sixdegreesofkendrick.com/` does not redirect to HTTPS, turn on
    **Always Use HTTPS**.
+
+Also require the CI checks on `main` before merging (the check names are listed under
+[Dependency Updates](#dependency-updates)).
 
 ## Build Compatibility
 
@@ -64,6 +72,8 @@ Optional automatic merging is disabled by default. To enable it:
 2. Require branches to be up to date.
 3. Enable the repository's **Allow auto-merge** setting.
 4. Set the Actions repository variable `DEPENDABOT_AUTOMERGE` to `true`.
+
+Merging deploys, so enabling this ships dependency updates to production without review.
 
 The automation accepts only verified Dependabot npm minor/patch PRs that change
 package manifests or lockfiles. It verifies required CI/CodeQL checks before queuing

@@ -321,7 +321,7 @@ git commit -m "feat: deploy as Cloudflare static assets, remove Express"
 
 - [ ] **Step 1:** Ask, then push `static-site` and open a pull request. Wait for CI to pass.
 - [ ] **Step 2 (you):** Merge the pull request.
-- [ ] **Step 3 (you authorise GitHub):** Cloudflare dashboard > Workers & Pages > Create application > GitHub > `rrtyagii/6-degrees-of-kendrick`. Name `six-degrees-of-kendrick`, build command `npm run build`, deploy command `npx wrangler deploy`, then Save and Deploy.
+- [ ] **Step 3 (you authorise GitHub):** Cloudflare dashboard > Workers & Pages > Create application > GitHub > `rrtyagii/6-degrees-of-kendrick`. Name `six-degrees-of-kendrick`, build command `npm test`, deploy command `npx wrangler deploy`, then Save and Deploy.
 - [ ] **Step 4:** Redirect `www`: add a proxied `AAAA` record `www` to `100::`, and a Redirect Rule from `http*://www.*` to `https://${2}`, status 301, preserving the query string.
 - [ ] **Step 5: Verify**
 
