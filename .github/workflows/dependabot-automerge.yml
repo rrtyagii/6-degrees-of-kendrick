@@ -1,7 +1,8 @@
 name: Dependabot Auto-Merge
 
 on:
-  pull_request_target:
+  # pull_request, not pull_request_target: GitHub blocks the latter on public repositories.
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 
 permissions: {}
@@ -11,6 +12,7 @@ jobs:
     if: >-
       vars.DEPENDABOT_AUTOMERGE == 'true' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
+      startsWith(github.head_ref, 'dependabot/npm_and_yarn/') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
