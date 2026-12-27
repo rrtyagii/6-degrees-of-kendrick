@@ -25,7 +25,7 @@ root `npm ci` does not install their SDKs or dotenv.
 ## Deploy
 
 Cloudflare serves `dist/` as Workers static assets, with no Worker script.
-`wrangler.jsonc` names the Worker `six-degrees-of-kendrick` and attaches
+`wrangler.jsonc` names the Worker `6-degrees-of-kendrick` and attaches
 `sixdegreesofkendrick.com` as its custom domain. The free plan allows 20,000 files
 of up to 25 MiB each.
 
@@ -35,11 +35,11 @@ deploys each push to it.
 One-time setup in the Cloudflare dashboard:
 
 1. Under **Workers & Pages**, create an application from the GitHub repository. Name
-   it `six-degrees-of-kendrick`, with build command `npm test` and deploy command
+   it `6-degrees-of-kendrick`, with build command `npm test` and deploy command
    `npx wrangler deploy`. `npm test` type-checks, builds `dist/` and runs the tests,
    so a failing commit cannot deploy.
-2. Clear **Settings > Build > Branch control > Enable Preview Builds** unless you
-   want previews.
+2. Under **Settings > Builds > Previews Base**, turn off **Builds for Preview
+   branches** unless you want previews.
 3. To redirect `www`, add a proxied `AAAA` record `www` pointing to `100::`, then a
    Redirect Rule from `http*://www.*` to `https://${2}` with status 301 that preserves
    the query string.
@@ -69,9 +69,15 @@ Optional automatic merging is disabled by default. To enable it:
 
 1. Protect `main` with required checks `verify`, `maintenance`,
    `Analyze JavaScript and TypeScript`, and `CodeQL`.
-2. Require branches to be up to date.
-3. Enable the repository's **Allow auto-merge** setting.
-4. Set the Actions repository variable `DEPENDABOT_AUTOMERGE` to `true`.
+2. Enable the repository's **Allow auto-merge** setting.
+3. Set the Actions repository variable `DEPENDABOT_AUTOMERGE` to `true`.
+
+Leave **Require branches to be up to date** off: with it on, queued updates can stall
+after each merge. Two updates that pass separately could still break together, which
+the daily CI run and the deploy's `npm test` catch.
+
+The workflow runs on `pull_request`, because GitHub blocks `pull_request_target` on
+public repositories by default. It runs only for Dependabot's npm branches.
 
 Merging deploys, so enabling this ships dependency updates to production without review.
 

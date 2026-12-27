@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "six-degrees-of-kendrick",
+  "name": "6-degrees-of-kendrick",
   "compatibility_date": "2026-12-27",
   "assets": { "directory": "./dist" },
   "routes": [{ "pattern": "sixdegreesofkendrick.com", "custom_domain": true }]
