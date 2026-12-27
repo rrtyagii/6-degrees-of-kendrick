@@ -40,6 +40,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# wrangler
+/.wrangler
+
 # data json file
 src/lib/*.json
 

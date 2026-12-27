@@ -1,34 +1,45 @@
 # Deployment and Dependency Updates
 
-## Build and Deploy
+## Build and Preview
 
-Use Node.js 22 or newer:
+Use Node.js 22.19 or newer (`.nvmrc` selects 22):
 
 ```sh
 npm ci
 npm test
-npm run build
-NODE_ENV=production npm start
+npm run dev
 ```
 
-Deploy `build/`, `package.json`, `package-lock.json`, `src/index.html`,
-`src/formScript.js`, `src/styles/output.css`, `src/mocks/current_*.json`, and
-`public/favicon.ico`. Install runtime dependencies with `npm ci --omit=dev`
-in the deployment artifact after building. Keep the relative directory layout.
-The default port is 3000; set `PORT` if your host requires another port.
+`npm run dev` builds the site and previews it with Wrangler at
+[localhost:8787](http://localhost:8787), including the headers from `public/_headers`.
 
-Exclude `.env` files, TLS private keys, and `maintenance/` from the website
-deployment. Searching requires no Spotify or database credentials. The optional
+`npm run build` replaces `dist/` with the only files that get published: `index.html`,
+`formScript.js`, `search.js`, `styles/output.css`, `favicon.ico`, `_headers`, and
+`paths.json`. The last is generated from `src/mocks/current_*.json`, and anyone can
+download it. Searching requires no Spotify or database credentials. The optional
 [maintenance tools](../maintenance/README.md) have their own lockfile and dependencies;
 root `npm ci` does not install their SDKs or dotenv.
 
-Terminate HTTPS at the hosting platform. `NODE_ENV=production` enables HSTS and
-HTTPS-only CSP upgrades, so production must be served over HTTPS.
+## Deploy
 
-The app trusts the direct socket address for rate limiting. Behind a reverse proxy,
-configure trusted proxy addresses for that deployment and apply rate limits at the
-edge. Multiple server instances need an edge limit or shared rate-limit store;
-the default in-memory counters are per process. Do not blindly trust forwarding headers.
+Cloudflare serves `dist/` as Workers static assets, with no Worker script.
+`wrangler.jsonc` names the Worker `six-degrees-of-kendrick` and attaches
+`sixdegreesofkendrick.com` as its custom domain. The free plan allows 20,000 files
+of up to 25 MiB each.
+
+`main` is production: once the repository is connected, Cloudflare builds and
+deploys each push to it.
+
+One-time setup in the Cloudflare dashboard:
+
+1. Under **Workers & Pages**, create an application from the GitHub repository. Name
+   it `six-degrees-of-kendrick`, with build command `npm run build` and deploy command
+   `npx wrangler deploy`.
+2. To redirect `www`, add a proxied `AAAA` record `www` pointing to `100::`, then a
+   Redirect Rule from `http*://www.*` to `https://${2}` with status 301 that preserves
+   the query string.
+3. If `http://sixdegreesofkendrick.com/` does not redirect to HTTPS, turn on
+   **Always Use HTTPS**.
 
 ## Build Compatibility
 
